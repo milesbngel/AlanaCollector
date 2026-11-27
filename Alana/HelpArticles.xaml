@@ -1,0 +1,101 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Key="HelpArticle" TargetType="FlowDocument">
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="#152E43" />
+        <Setter Property="PagePadding" Value="24,20,25,23" />
+        <Setter Property="LineHeight" Value="24" />
+    </Style>
+    <Style x:Key="HelpParagraph" TargetType="Paragraph">
+        <Setter Property="Margin" Value="0,0,0,11" />
+    </Style>
+    <Style x:Key="HelpTitle" TargetType="Paragraph" BasedOn="{StaticResource HelpParagraph}">
+        <Setter Property="FontSize" Value="25" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LineHeight" Value="34" />
+        <Setter Property="Margin" Value="0,0,0,13" />
+    </Style>
+    <Style x:Key="HelpHeading" TargetType="Paragraph" BasedOn="{StaticResource HelpParagraph}">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,6,0,3" />
+    </Style>
+    <Style x:Key="HelpListLine" TargetType="Paragraph">
+        <Setter Property="Margin" Value="0,0,0,7" />
+    </Style>
+    <Style x:Key="HelpCallout" TargetType="Paragraph" BasedOn="{StaticResource HelpParagraph}">
+        <Setter Property="Background" Value="#EEF6FC" />
+        <Setter Property="BorderBrush" Value="#83B7DD" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Margin" Value="0,2,0,12" />
+    </Style>
+    <Style x:Key="HelpPath" TargetType="Run">
+        <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
+        <Setter Property="Foreground" Value="#075F9B" />
+    </Style>
+
+    <FlowDocument x:Key="HelpStart" Style="{StaticResource HelpArticle}">
+        <Paragraph Style="{StaticResource HelpTitle}">快速上手</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">选好工作目录后，就能把资源管理器里的文件拖给鲸鱼。</Paragraph>
+        <List MarkerStyle="Decimal" MarkerOffset="6" Margin="0,0,0,9" Padding="21,0,0,0">
+            <ListItem>
+                <Paragraph Style="{StaticResource HelpListLine}"><Bold>选择工作目录。</Bold>在设置中点「浏览…」，选择接收文件的文件夹，再点「保存设置」。</Paragraph>
+            </ListItem>
+            <ListItem>
+                <Paragraph Style="{StaticResource HelpListLine}"><Bold>拖入文件。</Bold>在资源管理器中选中一个或多个文件，拖到鲸鱼身上。看到鲸鱼张嘴后松手。</Paragraph>
+            </ListItem>
+            <ListItem>
+                <Paragraph Style="{StaticResource HelpListLine}"><Bold>查看归档。</Bold>鲸鱼会按扩展名分类并显示移动统计。双击鲸鱼可打开工作目录。</Paragraph>
+            </ListItem>
+        </List>
+        <Paragraph Style="{StaticResource HelpCallout}">投喂会移动源文件。需要保留原件时，可以先复制一份，再投喂副本。</Paragraph>
+    </FlowDocument>
+
+    <FlowDocument x:Key="HelpGroups" Style="{StaticResource HelpArticle}">
+        <Paragraph Style="{StaticResource HelpTitle}">分组与扩展名</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">初始分组为 Office、图片和视频。左侧可选择或新建分组，右侧可编辑分组名称和扩展名。</Paragraph>
+        <List MarkerStyle="Disc" MarkerOffset="6" Margin="0,0,0,7" Padding="21,0,0,0">
+            <ListItem>
+                <Paragraph Style="{StaticResource HelpListLine}">从下拉列表选常用扩展名，或输入自定义扩展名，然后点「＋ 添加」。</Paragraph>
+            </ListItem>
+            <ListItem>
+                <Paragraph Style="{StaticResource HelpListLine}">点扩展名标签旁的「×」可移除该格式。点「删除分组」会移除该组的分类规则。</Paragraph>
+            </ListItem>
+        </List>
+        <Paragraph Style="{StaticResource HelpHeading}">扩展名已属于别的分组</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">一个扩展名只能属于一个分组。<Run Style="{StaticResource HelpPath}">.PNG</Run>、<Run Style="{StaticResource HelpPath}">.png</Run> 和 <Run Style="{StaticResource HelpPath}">png</Run> 会被识别为同一格式。</Paragraph>
+        <Paragraph Style="{StaticResource HelpCallout}">要换组，先在原分组移除扩展名，再添加到目标分组，最后点「保存设置」。</Paragraph>
+    </FlowDocument>
+
+    <FlowDocument x:Key="HelpArchive" Style="{StaticResource HelpArticle}">
+        <Paragraph Style="{StaticResource HelpTitle}">按日归档</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">分组默认开启按日归档。Alana 使用投喂当天的 Windows 本地日期创建子目录。</Paragraph>
+        <Paragraph Style="{StaticResource HelpCallout}"><Run Style="{StaticResource HelpPath}">Office/20260101/test.ppt</Run></Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">上面的相对路径表示，<Run Style="{StaticResource HelpPath}">test.ppt</Run> 被移到工作目录下的 Office 分组，日期为 2026 年 1 月 1 日。</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">关闭某个分组的「按日归档」并保存后，投喂的文件会直接进入该分组目录，例如 <Run Style="{StaticResource HelpPath}">Office/test.ppt</Run>。</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">扩展名未匹配的文件，以及没有扩展名的文件，会按日归入「其他」，例如 <Run Style="{StaticResource HelpPath}">其他/20260101/</Run>。</Paragraph>
+    </FlowDocument>
+
+    <FlowDocument x:Key="HelpPet" Style="{StaticResource HelpArticle}">
+        <Paragraph Style="{StaticResource HelpTitle}">桌宠操作</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">双击打开工作目录</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">双击鲸鱼会在资源管理器中打开工作目录。第一次使用时，双击也可以进入设置。</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">拖动和吸附</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">按住鼠标左键拖动鲸鱼。靠近屏幕边缘松手时，它会吸附到边缘。</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">右键菜单</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">右键鲸鱼可进入设置、切换「置顶」、查看「上次移动结果」或退出。开启置顶后，鲸鱼会显示在其他窗口上方。</Paragraph>
+    </FlowDocument>
+
+    <FlowDocument x:Key="HelpResults" Style="{StaticResource HelpArticle}">
+        <Paragraph Style="{StaticResource HelpTitle}">移动结果与排查</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">投喂结束后，鲸鱼会显示移动、跳过和失败的数量。右键选择「上次移动结果…」，可查看每个文件的目标路径或原因。</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">同名或跳过</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">目标目录中有同名文件时，Windows 会为移入的文件自动改名。拖入文件夹或已经在对应分组目录中的文件时，会显示跳过。</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">移动失败</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">文件被占用时，关闭正在使用它的程序后重试。工作目录失效或无法写入时，回到设置选择一个可用的目录并保存。</Paragraph>
+        <Paragraph Style="{StaticResource HelpHeading}">文件去了「其他」</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">核对文件名最后一段扩展名是否已添加到目标分组，修改后点「保存设置」。</Paragraph>
+    </FlowDocument>
+</ResourceDictionary>
