@@ -1,10 +1,19 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Alana;
 
-internal sealed record FormatGroup(string Name, string[] Extensions, bool ArchiveByDate = true);
+[JsonConverter(typeof(JsonStringEnumConverter<ArchiveMode>))]
+public enum ArchiveMode { Daily, Monthly, None }
+
+internal sealed record FormatGroup(string Name, string[] Extensions, ArchiveMode ArchiveMode = ArchiveMode.Daily)
+{
+    [JsonPropertyName("archiveByDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LegacyArchiveByDate { get; init; }
+}
 internal sealed record DesktopPosition(int X, int Y);
 
 internal sealed record PetSettings(
@@ -12,6 +21,8 @@ internal sealed record PetSettings(
 {
     public const string OtherGroup = "其他";
     public int Version { get; init; }
+    public ArchiveMode OtherArchiveMode { get; init; } = ArchiveMode.Daily;
+    public bool PromptForTagsAfterDrop { get; init; }
 
     public static PetSettings Defaults() => new(null,
     [
@@ -27,7 +38,7 @@ internal sealed class GroupRules
         @"\A(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³])\z",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly char[] ExtensionSeparators = [',', '，', ';', '；'];
-    private static readonly FormatGroup Fallback = new(PetSettings.OtherGroup, []);
+    private readonly FormatGroup fallback;
     private readonly Dictionary<string, FormatGroup> groupsByExtension = new(StringComparer.OrdinalIgnoreCase);
 
     public static string NormalizeExtension(string value)
@@ -89,8 +100,9 @@ internal sealed class GroupRules
         return [.. result];
     }
 
-    public GroupRules(FormatGroup[] groups)
+    public GroupRules(FormatGroup[] groups, ArchiveMode otherArchiveMode = ArchiveMode.Daily)
     {
+        fallback = new(PetSettings.OtherGroup, [], otherArchiveMode);
         foreach (var group in groups)
         {
             foreach (string extension in group.Extensions)
@@ -103,19 +115,13 @@ internal sealed class GroupRules
         string extension = Path.GetExtension(fileName);
         return extension.Length < fileName.Length && groupsByExtension.TryGetValue(extension, out var group)
             ? group
-            : Fallback;
+            : fallback;
     }
 }
 
 internal sealed class SettingsStore
 {
-    private const int CurrentVersion = 1;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
-    };
+    private const int CurrentVersion = 2;
 
     public SettingsStore() : this(Path.Combine(
         Environment.GetEnvironmentVariable("LOCALAPPDATA") ??
@@ -126,25 +132,37 @@ internal sealed class SettingsStore
     internal SettingsStore(string path) => filePath = path;
 
     private readonly string filePath;
+    internal string RecentFilesPath => Path.Combine(Path.GetDirectoryName(filePath)!, "recent-files.json");
+    internal string FavoriteFilesPath => Path.Combine(Path.GetDirectoryName(filePath)!, "favorite-files.json");
+    internal string FileTagsPath => Path.Combine(Path.GetDirectoryName(filePath)!, "file-tags.json");
 
     public PetSettings Load(out string? warning)
     {
         warning = null;
         try
         {
-            string json = File.ReadAllText(filePath);
-            var settings = JsonSerializer.Deserialize<PetSettings>(json, JsonOptions);
+            var settings = LocalJsonFile.Read<PetSettings>(filePath);
             if (settings?.Groups is null || settings.Groups.Any(group =>
                     group?.Name is null || group.Extensions is null ||
                     group.Extensions.Any(extension => extension is null)))
                 throw new JsonException("配置缺少有效的文件分组。");
 
-            if (settings.WorkingDirectory is { } directory && !Path.IsPathFullyQualified(directory))
-                throw new JsonException("工作目录必须是绝对路径。");
+            if (settings.WorkingDirectory is { } directory)
+            {
+                if (!Path.IsPathFullyQualified(directory))
+                    throw new JsonException("工作目录必须是绝对路径。");
+                _ = Path.GetFullPath(directory);
+            }
 
-            var groups = GroupRules.Normalize(settings.Groups);
-            if (settings.Version == 0)
-                groups = groups.Select(group => group with { ArchiveByDate = true }).ToArray();
+            var groups = GroupRules.Normalize(settings.Groups.Select(group => group with
+            {
+                ArchiveMode = settings.Version >= CurrentVersion
+                    ? group.ArchiveMode
+                    : group.LegacyArchiveByDate == false ? ArchiveMode.None : ArchiveMode.Daily,
+                LegacyArchiveByDate = null
+            }));
+            if (groups.Any(group => !Enum.IsDefined(group.ArchiveMode)) || !Enum.IsDefined(settings.OtherArchiveMode))
+                throw new JsonException("配置中的归档方式无效。");
             return settings with { Groups = groups, Version = Math.Max(settings.Version, CurrentVersion) };
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
@@ -160,14 +178,31 @@ internal sealed class SettingsStore
 
     public void Save(PetSettings settings)
     {
-        string directory = Path.GetDirectoryName(filePath)!;
+        var updated = settings with { Version = Math.Max(settings.Version, CurrentVersion) };
+        LocalJsonFile.Write(filePath, updated);
+    }
+}
+
+internal static class LocalJsonFile
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    public static T? Read<T>(string path) =>
+        JsonSerializer.Deserialize<T>(File.ReadAllText(path), Options);
+
+    public static void Write<T>(string path, T value)
+    {
+        string directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
-        string temporaryPath = Path.Combine(directory, $".settings-{Guid.NewGuid():N}.tmp");
+        string temporaryPath = Path.Combine(directory, $".{Path.GetFileName(path)}-{Guid.NewGuid():N}.tmp");
         try
         {
-            var updated = settings with { Version = Math.Max(settings.Version, CurrentVersion) };
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(updated, JsonOptions));
-            File.Move(temporaryPath, filePath, overwrite: true);
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(value, Options));
+            File.Move(temporaryPath, path, overwrite: true);
         }
         finally
         {
@@ -177,7 +212,7 @@ internal sealed class SettingsStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Preserve any error from writing the settings file.
+                // Preserve any error from the original write.
             }
         }
     }

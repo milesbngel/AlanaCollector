@@ -21,20 +21,32 @@ public partial class SettingsWindow : Window
     private readonly ObservableCollection<GroupRow> groups;
     private readonly PetSettings original;
     private readonly Action<PetSettings> persist;
+    private readonly FileTagsStore fileTags;
     private HelpWindow? helpWindow;
+    private static readonly ArchiveChoice[] ArchiveChoices =
+    [
+        new(ArchiveMode.Daily, "按日归档 · 20260101"),
+        new(ArchiveMode.Monthly, "按月归档 · 202601"),
+        new(ArchiveMode.None, "直接入组")
+    ];
 
-    internal SettingsWindow(PetSettings settings, Action<PetSettings> persist, string? warning)
+    internal SettingsWindow(PetSettings settings, Action<PetSettings> persist, string? warning, FileTagsStore fileTags)
     {
         original = settings;
         this.persist = persist;
+        this.fileTags = fileTags;
         groups = new(settings.Groups.Select(group => new GroupRow
         {
             Name = group.Name,
             Extensions = new(group.Extensions),
-            ArchiveByDate = group.ArchiveByDate
+            ArchiveMode = group.ArchiveMode
         }));
         InitializeComponent();
         SettingsWhale.Source = WhaleAnimation.IdleFrame;
+        GroupArchivePicker.ItemsSource = ArchiveChoices;
+        OtherArchivePicker.ItemsSource = ArchiveChoices;
+        OtherArchivePicker.SelectedValue = settings.OtherArchiveMode;
+        PromptForTagsCheck.IsChecked = settings.PromptForTagsAfterDrop;
         GroupList.ItemsSource = groups;
         RefreshExtensionOptions();
         if (groups.Count > 0)
@@ -69,6 +81,18 @@ public partial class SettingsWindow : Window
             DirectoryText.Text = dialog.FolderName;
             ValidationMessage.Text = "";
         }
+    }
+
+    private void EditFileTags(object sender, RoutedEventArgs e)
+    {
+        if (original.WorkingDirectory is not { } workspace || !Directory.Exists(workspace) ||
+            !string.Equals(DirectoryText.Text, workspace, StringComparison.OrdinalIgnoreCase))
+        {
+            ValidationMessage.Text = "请先选择并保存工作目录，再打开文件标签。";
+            return;
+        }
+        ValidationMessage.Text = "";
+        new FileTagsWindow(workspace, fileTags) { Owner = this }.ShowDialog();
     }
 
     private void AddGroup(object sender, RoutedEventArgs e)
@@ -173,11 +197,13 @@ public partial class SettingsWindow : Window
             }
 
             var rules = GroupRules.Normalize(groups.Select(row =>
-                new FormatGroup(row.Name, [.. row.Extensions], row.ArchiveByDate)));
+                new FormatGroup(row.Name, [.. row.Extensions], row.ArchiveMode)));
             var settings = original with
             {
                 WorkingDirectory = Path.GetFullPath(DirectoryText.Text),
-                Groups = rules
+                Groups = rules,
+                OtherArchiveMode = (ArchiveMode)OtherArchivePicker.SelectedValue,
+                PromptForTagsAfterDrop = PromptForTagsCheck.IsChecked == true
             };
             persist(settings);
             UpdatedSettings = settings;
@@ -206,8 +232,10 @@ public partial class SettingsWindow : Window
         }
 
         public ObservableCollection<string> Extensions { get; init; } = [];
-        public bool ArchiveByDate { get; set; } = true;
+        public ArchiveMode ArchiveMode { get; set; } = ArchiveMode.Daily;
 
         public event PropertyChangedEventHandler? PropertyChanged;
     }
+
+    private sealed record ArchiveChoice(ArchiveMode Value, string Label);
 }

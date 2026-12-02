@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -12,6 +12,9 @@ namespace Alana;
 public partial class PetWindow : Window
 {
     private readonly SettingsStore store;
+    private readonly RecentFilesStore recentFiles;
+    private readonly FavoriteFilesStore favoriteFiles;
+    private readonly FileTagsStore fileTags;
     private readonly WhaleAnimation animation;
     private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     private PetSettings settings;
@@ -24,16 +27,23 @@ public partial class PetWindow : Window
     private bool movingFiles;
     private bool quitAfterMove;
     private bool settingsOpen;
+    private bool dropTagPromptOpen;
+    private DropTagPrompt? pendingDropTags;
+    private HomeWindow? homeWindow;
     private IReadOnlyList<FileMoveResult> lastResults = [];
 
     internal PetWindow(SettingsStore store, PetSettings settings, string? warning)
     {
         this.store = store;
+        recentFiles = new RecentFilesStore(store.RecentFilesPath);
+        favoriteFiles = new FavoriteFilesStore(store.FavoriteFilesPath);
+        fileTags = new FileTagsStore(store.FileTagsPath);
         this.settings = settings;
         loadWarning = warning;
         InitializeComponent();
         animation = new WhaleAnimation(Whale);
         ApplyTopmost();
+        ComponentDispatcher.LeaveThreadModal += OnThreadModalExit;
         statusTimer.Tick += (_, _) => CloseStatus();
         SourceInitialized += (_, _) =>
         {
@@ -75,7 +85,7 @@ public partial class PetWindow : Window
         e.Handled = true;
         if (e.ClickCount == 2)
         {
-            Dispatcher.BeginInvoke(new Action(OpenWorkingDirectory));
+            Dispatcher.BeginInvoke(new Action(OpenHome));
             return;
         }
 
@@ -133,7 +143,8 @@ public partial class PetWindow : Window
     }
 
     private bool CanAcceptFiles(DragEventArgs e) =>
-        !movingFiles && !settingsOpen && settings.WorkingDirectory is not null &&
+        !movingFiles && !settingsOpen && !dropTagPromptOpen && pendingDropTags is null &&
+        settings.WorkingDirectory is not null &&
         (e.AllowedEffects & DragDropEffects.Move) != 0 &&
         e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false);
 
@@ -145,7 +156,7 @@ public partial class PetWindow : Window
         animation.Hover(accepts);
         if (settings.WorkingDirectory is null && e.RoutedEvent == PreviewDragEnterEvent &&
             e.Data.GetDataPresent(DataFormats.FileDrop, autoConvert: false))
-            ShowStatus("双击鲸鱼，先设置工作目录。");
+            ShowStatus("双击鲸鱼，在首页设置工作目录。");
     }
 
     private void LeaveFileHover(object sender, DragEventArgs e)
@@ -189,8 +200,38 @@ public partial class PetWindow : Window
             lastResults = await FileSorter.MoveAsync(paths, dropSettings, receivedOn, handle);
             ResultsMenu.IsEnabled = true;
             string notice = ResultsWindow.Summarize(lastResults);
+            if (dropSettings.WorkingDirectory is { } workspace)
+            {
+                try
+                {
+                    recentFiles.RecordMoves(workspace, lastResults, DateTimeOffset.Now);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    notice += "\n最近收纳记录未能保存。";
+                }
+                try
+                {
+                    await Task.Run(() => fileTags.RecordMoves(workspace, lastResults));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    notice += "\n文件标签未能更新。";
+                }
+                homeWindow?.Refresh(settings.WorkingDirectory);
+                if (dropSettings.PromptForTagsAfterDrop)
+                {
+                    var targets = lastResults
+                        .Where(result => result is { Outcome: MoveOutcome.Moved, Destination: not null })
+                        .Select(result => result.Destination!)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToArray();
+                    if (targets.Length > 0)
+                        pendingDropTags = new(workspace, targets);
+                }
+            }
             if (!Directory.Exists(dropSettings.WorkingDirectory))
-                notice += "\n工作目录不可用，双击鲸鱼重新选择。";
+                notice += "\n工作目录不可用，请在设置中重新选择。";
             else if (lastResults.Any(result => result.Outcome != MoveOutcome.Moved))
                 notice += "\n右键查看详情。";
             ShowStatus(notice);
@@ -204,33 +245,67 @@ public partial class PetWindow : Window
             movingFiles = false;
             if (quitAfterMove)
                 Close();
+            else
+                QueueDropTagPrompt();
         }
     }
 
-    private void OpenWorkingDirectory()
+    private void OnThreadModalExit(object? sender, EventArgs e) => QueueDropTagPrompt();
+
+    private void QueueDropTagPrompt()
     {
-        if (!Directory.Exists(settings.WorkingDirectory))
-        {
-            ShowSettings();
+        if (pendingDropTags is not null)
+            _ = Dispatcher.InvokeAsync(ShowPendingDropTags, DispatcherPriority.Background);
+    }
+
+    private void ShowPendingDropTags()
+    {
+        if (movingFiles || ComponentDispatcher.IsThreadModal || !IsVisible || pendingDropTags is not { } prompt)
             return;
-        }
+
+        pendingDropTags = null;
+        dropTagPromptOpen = true;
         try
         {
-            using var explorer = Process.Start(new ProcessStartInfo
+            var editor = new FileTagsWindow(prompt.Workspace, fileTags, prompt.Targets) { Owner = this };
+            editor.ShowDialog();
+            if (editor.SavedBatchSummary is { } summary)
             {
-                FileName = settings.WorkingDirectory,
-                UseShellExecute = true
-            });
+                ShowStatus(summary);
+                homeWindow?.Refresh(settings.WorkingDirectory);
+            }
         }
-        catch (Win32Exception ex)
+        finally
         {
-            ShowStatus($"无法打开工作目录。{ex.Message}");
+            dropTagPromptOpen = false;
         }
+    }
+
+    private sealed record DropTagPrompt(string Workspace, string[] Targets);
+
+    private void OpenHome()
+    {
+        CloseStatus();
+        if (homeWindow is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized)
+                open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+
+        homeWindow = new HomeWindow(recentFiles, favoriteFiles, fileTags,
+            settings.WorkingDirectory, () => ShowSettings(homeWindow))
+        {
+            Owner = this
+        };
+        homeWindow.Closed += (_, _) => homeWindow = null;
+        homeWindow.Show();
     }
 
     private void ShowSettings(object sender, RoutedEventArgs e) => ShowSettings();
 
-    private void ShowSettings()
+    private void ShowSettings(Window? owner = null)
     {
         if (settingsOpen)
             return;
@@ -242,9 +317,9 @@ public partial class PetWindow : Window
             if (warning is null && settings.WorkingDirectory is not null && !Directory.Exists(settings.WorkingDirectory))
                 warning = "工作目录不可用，请重新选择文件夹。";
             var window = new SettingsWindow(
-                settings with { Position = DesktopPlacement.GetPosition(handle) }, store.Save, warning)
+                settings with { Position = DesktopPlacement.GetPosition(handle) }, store.Save, warning, fileTags)
             {
-                Owner = this
+                Owner = owner ?? this
             };
             if (window.ShowDialog() == true && window.UpdatedSettings is { } updated)
             {
@@ -255,6 +330,7 @@ public partial class PetWindow : Window
         finally
         {
             settingsOpen = false;
+            homeWindow?.Refresh(settings.WorkingDirectory);
         }
     }
 
@@ -296,6 +372,8 @@ public partial class PetWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        ComponentDispatcher.LeaveThreadModal -= OnThreadModalExit;
+        pendingDropTags = null;
         animation.Stop();
         CloseStatus();
         source?.RemoveHook(HandleWindowMessage);

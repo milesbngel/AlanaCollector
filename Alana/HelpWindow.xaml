@@ -47,7 +47,7 @@
                              ItemContainerStyle="{StaticResource SettingsGroupItem}">
                         <ListBoxItem Content="快速上手" Tag="{StaticResource HelpStart}" />
                         <ListBoxItem Content="分组与扩展名" Tag="{StaticResource HelpGroups}" />
-                        <ListBoxItem Content="按日归档" Tag="{StaticResource HelpArchive}" />
+                        <ListBoxItem Content="归档方式" Tag="{StaticResource HelpArchive}" />
                         <ListBoxItem Content="桌宠操作" Tag="{StaticResource HelpPet}" />
                         <ListBoxItem Content="移动结果与排查" Tag="{StaticResource HelpResults}" />
                     </ListBox>

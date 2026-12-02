@@ -38,6 +38,10 @@
             </Grid.RowDefinitions>
             <Border Style="{StaticResource SettingsCard}" Padding="16,12,16,14" Margin="0,0,0,14">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -68,9 +72,16 @@
                             </TextBlock>
                         </Grid>
                     </StackPanel>
-                    <Button Grid.Column="2" Margin="9,0,0,0" VerticalAlignment="Bottom" Content="浏览…"
-                            AutomationProperties.Name="选择工作目录"
-                            Style="{StaticResource SettingsSecondary}" Click="ChooseFolder" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="9,0,0,0" VerticalAlignment="Bottom">
+                        <Button Content="浏览…" AutomationProperties.Name="选择工作目录"
+                                Style="{StaticResource SettingsSecondary}" Click="ChooseFolder" />
+                        <Button x:Name="FileTagsButton" Content="文件标签" Margin="7,0,0,0"
+                                Style="{StaticResource SettingsButton}" Click="EditFileTags" />
+                    </StackPanel>
+                    <CheckBox x:Name="PromptForTagsCheck" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,11,0,0"
+                              AutomationProperties.Name="投喂后创建文件标签" Style="{StaticResource SettingsSwitch}">
+                        <TextBlock Text="投喂后创建文件标签" Style="{StaticResource SettingsLabel}" />
+                    </CheckBox>
                 </Grid>
             </Border>
 
@@ -128,8 +139,12 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <TextBlock Grid.Row="2" Margin="2,10,2,2" Text="未匹配文件按日归入「其他」" FontSize="12"
-                                   Foreground="{StaticResource SettingsMuted}" TextWrapping="Wrap" />
+                        <StackPanel Grid.Row="2" Margin="2,10,2,2">
+                            <Label Content="「其他」分组" Target="{Binding ElementName=OtherArchivePicker}" Padding="0,0,0,4"
+                                   Foreground="{StaticResource SettingsInk}" FontWeight="SemiBold" />
+                            <ComboBox x:Name="OtherArchivePicker" Style="{StaticResource SettingsArchivePicker}"
+                                      AutomationProperties.Name="其他分组的归档方式" ToolTip="未匹配扩展名的文件将归入其他分组。" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -193,16 +208,11 @@
                                             Content="＋ 添加" AutomationProperties.Name="添加扩展名"
                                             Style="{StaticResource SettingsSecondary}" Click="AddExtensionClick" />
                                 </Grid>
-                                <CheckBox x:Name="DailyArchiveCheck" Style="{StaticResource SettingsArchive}"
-                                          AutomationProperties.Name="按日归档"
-                                          IsChecked="{Binding ArchiveByDate, Mode=TwoWay}">
-                                    <StackPanel>
-                                        <TextBlock Text="按日归档" Style="{StaticResource SettingsLabel}" />
-                                        <TextBlock Text="按投喂当天创建日期子目录，例如 20260101。"
-                                                   Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap"
-                                                   Foreground="{StaticResource SettingsMuted}" />
-                                    </StackPanel>
-                                </CheckBox>
+                                <Label Content="归档方式" Target="{Binding ElementName=GroupArchivePicker}" Padding="0,0,0,5"
+                                       Foreground="{StaticResource SettingsInk}" FontWeight="SemiBold" />
+                                <ComboBox x:Name="GroupArchivePicker" Style="{StaticResource SettingsArchivePicker}"
+                                          AutomationProperties.Name="当前分组的归档方式"
+                                          SelectedValue="{Binding ArchiveMode, Mode=TwoWay}" />
                             </StackPanel>
                         </ScrollViewer>
                         <TextBlock Text="新建分组后可为它指定扩展名。"

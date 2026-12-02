@@ -159,7 +159,17 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="SettingsArchive" TargetType="CheckBox">
+    <Style x:Key="SettingsArchivePicker" TargetType="ComboBox">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="9,5" />
+        <Setter Property="Foreground" Value="{StaticResource SettingsInk}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SettingsLine}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="DisplayMemberPath" Value="Label" />
+        <Setter Property="SelectedValuePath" Value="Value" />
+    </Style>
+
+    <Style x:Key="SettingsSwitch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource SettingsInk}" />
         <Setter Property="Background" Value="{StaticResource SettingsTint}" />
         <Setter Property="Cursor" Value="Hand" />

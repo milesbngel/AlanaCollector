@@ -1,0 +1,393 @@
+<Window x:Class="Alana.HomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource PanelWindow}" Title="Alana 首页" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SettingsCanvas}" Foreground="{DynamicResource SettingsInk}"
+        Width="830" Height="640" MinWidth="570" MinHeight="430" UseLayoutRounding="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="RecentRowButton" TargetType="Button">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Foreground" Value="{StaticResource SettingsInk}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Row" Background="Transparent" Padding="9,6" CornerRadius="8"
+                                    BorderBrush="Transparent" BorderThickness="1">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource SettingsTint}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource SettingsSelected}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource SettingsFocus}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="HomeFileTabs" TargetType="TabControl">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabControl">
+                            <StackPanel IsItemsHost="True" Orientation="Horizontal" HorizontalAlignment="Left" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="HomeFileTab" TargetType="TabItem">
+                <Setter Property="Margin" Value="0,0,5,0" />
+                <Setter Property="Padding" Value="13,7" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource SettingsMuted}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="Tab" Padding="{TemplateBinding Padding}" Background="Transparent"
+                                    BorderBrush="Transparent" BorderThickness="1" CornerRadius="7">
+                                <ContentPresenter ContentSource="Header" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Tab" Property="Background" Value="{StaticResource SettingsTint}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Tab" Property="Background" Value="{StaticResource SettingsSelected}" />
+                                    <Setter Property="Foreground" Value="{StaticResource SettingsAccent}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource SettingsFocus}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="HomeStar" TargetType="Path">
+                <Setter Property="Data" Value="M10,1 L12.7,6.4 18.7,7.3 14.4,11.5 15.4,17.5 10,14.6 4.6,17.5 5.6,11.5 1.3,7.3 7.3,6.4 Z" />
+                <Setter Property="StrokeThickness" Value="1.5" />
+                <Setter Property="StrokeLineJoin" Value="Round" />
+                <Setter Property="Stroke" Value="{StaticResource SettingsMuted}" />
+                <Setter Property="Fill" Value="Transparent" />
+                <Setter Property="Stretch" Value="Uniform" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                        <Setter Property="Stroke" Value="#956017" />
+                        <Setter Property="Fill" Value="#F5C151" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="RecentDocumentIcon" TargetType="Path">
+                <Setter Property="Data" Value="M1,1 H24 L35,12 V42 H1 Z M24,1 V12 H35" />
+                <Setter Property="StrokeThickness" Value="1.3" />
+                <Setter Property="StrokeLineJoin" Value="Round" />
+                <Setter Property="Stretch" Value="Uniform" />
+                <Setter Property="Stroke" Value="#506779" />
+                <Setter Property="Fill" Value="#EDF3F7" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Slides">
+                        <Setter Property="Stroke" Value="#A44420" />
+                        <Setter Property="Fill" Value="#FBEDE4" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Word">
+                        <Setter Property="Stroke" Value="#245496" />
+                        <Setter Property="Fill" Value="#E9F0FC" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Sheet">
+                        <Setter Property="Stroke" Value="#187052" />
+                        <Setter Property="Fill" Value="#E5F4EC" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Pdf">
+                        <Setter Property="Stroke" Value="#A23C4B" />
+                        <Setter Property="Fill" Value="#FBECEE" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Image">
+                        <Setter Property="Stroke" Value="#704C91" />
+                        <Setter Property="Fill" Value="#F2EAF9" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IconKind}" Value="Video">
+                        <Setter Property="Stroke" Value="#166E7C" />
+                        <Setter Property="Fill" Value="#E4F3F5" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource SettingsHeader}" Padding="27,17">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="58" Height="54" CornerRadius="13" Background="#225370">
+                    <Image x:Name="HomeWhale" Width="46" Height="40" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                </Border>
+                <TextBlock Text="Alana 首页" Margin="15,0,0,0" VerticalAlignment="Center"
+                           FontSize="27" FontWeight="SemiBold" Foreground="#F5FAFE" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="25,17,25,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource SettingsCard}" Padding="15,11,15,11" Margin="0,0,0,13">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" Margin="0,0,12,0" CornerRadius="9"
+                            Background="{StaticResource SettingsTint}">
+                        <Path Style="{StaticResource SettingsFolder}" Width="20" Height="17"
+                              Stroke="{StaticResource SettingsAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,9,0">
+                        <TextBlock Text="工作目录" Style="{StaticResource SettingsLabel}" />
+                        <TextBlock x:Name="WorkingDirectoryText" Margin="0,3,0,0" FontSize="12"
+                                   Foreground="{StaticResource SettingsMuted}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    </StackPanel>
+                    <Button x:Name="OpenDirectoryButton" Grid.Column="2" Content="打开工作目录" Margin="0,0,7,0"
+                            Style="{StaticResource SettingsSecondary}" Click="OpenWorkingDirectory" />
+                    <Button x:Name="HomeSettingsButton" Grid.Column="3" Content="设置"
+                            Style="{StaticResource SettingsButton}" Click="EditSettings" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="NoticePanel" Grid.Row="1" Visibility="Collapsed" Background="#FFF2E6"
+                    Padding="11,8" CornerRadius="7" Margin="0,0,0,10">
+                <TextBlock x:Name="NoticeText" Foreground="#874824" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource SettingsCard}" Padding="15,13,15,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="7,1,7,9">
+                        <TextBlock x:Name="FileCountText" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="{StaticResource SettingsMuted}" />
+                        <TabControl x:Name="FileTabs" Style="{StaticResource HomeFileTabs}" SelectedIndex="0"
+                                    SelectionChanged="ChangeFileTab" AutomationProperties.Name="首页文件视图">
+                            <TabItem x:Name="RecentTab" Header="最近收纳" Style="{StaticResource HomeFileTab}" />
+                            <TabItem x:Name="FavoritesTab" Header="收藏" Style="{StaticResource HomeFileTab}" />
+                            <TabItem x:Name="ArchiveTab" Header="归档浏览" Style="{StaticResource HomeFileTab}" />
+                            <TabItem x:Name="TagsTab" Header="标签检索" Style="{StaticResource HomeFileTab}" />
+                        </TabControl>
+                    </DockPanel>
+                    <ScrollViewer x:Name="RecentScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="RecentList" AutomationProperties.Name="最近收纳的文件">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="RecentOpenButton" Style="{StaticResource RecentRowButton}" Click="OpenRecentFile"
+                                            ContextMenuService.IsEnabled="{Binding CanTag}"
+                                            ToolTip="{Binding TargetPath}" AutomationProperties.Name="{Binding Name, StringFormat='打开文件 {0}'}">
+                                        <Button.ContextMenu>
+                                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                <MenuItem Header="添加标签…" Click="EditRecentTags" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <Grid MinHeight="45">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Width="36" Height="43" Margin="0,0,12,0">
+                                                <Path x:Name="Icon" Style="{StaticResource RecentDocumentIcon}" />
+                                                <TextBlock Text="{Binding IconLabel}" FontSize="9" FontWeight="Bold"
+                                                           Foreground="{Binding Stroke, ElementName=Icon}" Margin="0,7,0,0"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Folder}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
+                                                           FontSize="12" Foreground="{StaticResource SettingsMuted}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="12"
+                                                       Foreground="{StaticResource SettingsMuted}" VerticalAlignment="Center" />
+                                            <Path Grid.Column="3" Data="M0,0 L4,4 0,8" Width="6" Height="10" Stretch="Uniform"
+                                                  StrokeThickness="1.4" Stroke="{StaticResource SettingsMuted}"
+                                                  Margin="12,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                    <Button x:Name="FavoriteButton" Grid.Column="1" Width="37" Height="37" Margin="4,0,0,0"
+                                            VerticalAlignment="Center" Padding="0" Style="{StaticResource SettingsButton}"
+                                            Click="ToggleFavorite" ToolTip="{Binding FavoriteAction}"
+                                            AutomationProperties.Name="{Binding FavoriteAction}">
+                                        <Path Style="{StaticResource HomeStar}" Width="17" Height="17" />
+                                    </Button>
+                                </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel x:Name="EmptyRecent" Grid.Row="1" Margin="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Border Width="50" Height="50" CornerRadius="13" Background="{StaticResource SettingsTint}">
+                            <Path Style="{StaticResource SettingsFolder}" Width="25" Height="21"
+                                  Stroke="{StaticResource SettingsAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock x:Name="EmptyTitle" Text="还没有最近收纳的文件" Margin="0,11,0,4" HorizontalAlignment="Center"
+                                   Style="{StaticResource SettingsLabel}" FontSize="16" />
+                        <TextBlock x:Name="EmptyHint" TextWrapping="Wrap" TextAlignment="Center" FontSize="13"
+                                   Foreground="{StaticResource SettingsMuted}" />
+                    </StackPanel>
+                    <Grid x:Name="ArchiveAndTags" Grid.Row="1" Margin="7,0" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel x:Name="ArchiveNavigation" Margin="0,1,0,8">
+                            <Button x:Name="ArchiveUpButton" DockPanel.Dock="Left" Content="↑ 上一级" Margin="0,0,7,0"
+                                    Style="{StaticResource SettingsSecondary}" Click="GoUp" />
+                            <Button x:Name="ArchiveRefreshButton" DockPanel.Dock="Right" Content="刷新" Margin="7,0,0,0"
+                                    Style="{StaticResource SettingsButton}" Click="RefreshArchive" />
+                            <ScrollViewer x:Name="BreadcrumbScroll" HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                <ItemsControl x:Name="Breadcrumbs" AutomationProperties.Name="当前归档路径">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Separator}" Margin="3,0" VerticalAlignment="Center"
+                                                           Foreground="{StaticResource SettingsMuted}" />
+                                                <Button x:Name="BreadcrumbButton" Content="{Binding Name}" Padding="9,5" VerticalAlignment="Center"
+                                                        Style="{StaticResource SettingsButton}" Click="OpenBreadcrumb" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <StackPanel x:Name="TagNavigation" Margin="0,1,0,8" Visibility="Collapsed">
+                            <DockPanel>
+                                <Label DockPanel.Dock="Left" Content="搜索标签" Target="{Binding ElementName=TagQuery}"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"
+                                       Padding="0" Foreground="{StaticResource SettingsInk}" />
+                                <TextBox x:Name="TagQuery" Style="{StaticResource SettingsField}" TextChanged="ChangeTagQuery"
+                                         ToolTip="输入标签的一部分，例如 test" AutomationProperties.Name="搜索标签" />
+                            </DockPanel>
+                            <DockPanel x:Name="MatchingTagsPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                                <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Text="匹配标签" Foreground="{StaticResource SettingsMuted}" />
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                              MaxHeight="50" Focusable="False">
+                                    <ItemsControl x:Name="MatchingTags" AutomationProperties.Name="匹配的标签">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource SettingsTint}" CornerRadius="7" Margin="0,0,5,0"
+                                                        MaxWidth="240" Padding="8,4" ToolTip="{Binding}">
+                                                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{StaticResource SettingsAccent}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="BrowseStatus" Grid.Row="1" Margin="2,3,2,9" TextWrapping="Wrap"
+                                   Foreground="{StaticResource SettingsMuted}" Visibility="Collapsed"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <ListBox x:Name="BrowseList" Grid.Row="2" BorderThickness="0" Padding="0"
+                                 Background="Transparent" ScrollViewer.CanContentScroll="True"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem"><ContentPresenter /></ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="BrowseOpenButton" Style="{StaticResource RecentRowButton}" Click="OpenBrowseEntry"
+                                            ContextMenuService.IsEnabled="{Binding CanTag}"
+                                            AutomationProperties.Name="{Binding ActionName}" ToolTip="{Binding Path}">
+                                        <Button.ContextMenu>
+                                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                <MenuItem Header="{Binding TagAction}" Click="EditArchiveTags" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <Grid MinHeight="37">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Width="28" Height="34" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <Grid x:Name="BrowseDocument">
+                                                    <Path x:Name="BrowseFileIcon" Style="{StaticResource RecentDocumentIcon}" />
+                                                    <TextBlock Text="{Binding IconLabel}" FontSize="7.5" FontWeight="Bold"
+                                                               Foreground="{Binding Stroke, ElementName=BrowseFileIcon}" Margin="0,6,0,0"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <Path x:Name="BrowseFolder" Style="{StaticResource SettingsFolder}"
+                                                      Width="23" Height="18" Stroke="{StaticResource SettingsAccent}"
+                                                      VerticalAlignment="Center" Visibility="Collapsed" />
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="BrowseDetail" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Detail}" Margin="0,2,0,0" FontSize="12"
+                                                           Foreground="{StaticResource SettingsMuted}" />
+                                            </StackPanel>
+                                            <Path Grid.Column="2" Data="M0,0 L4,4 0,8" Width="6" Height="10" Stretch="Uniform"
+                                                  StrokeThickness="1.4" Stroke="{StaticResource SettingsMuted}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                            <Setter TargetName="BrowseFolder" Property="Visibility" Value="Visible" />
+                                            <Setter TargetName="BrowseDocument" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Detail}" Value="">
+                                            <Setter TargetName="BrowseDetail" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

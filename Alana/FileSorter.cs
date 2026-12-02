@@ -12,11 +12,13 @@ internal sealed record FileMoveResult(string Source, MoveOutcome Outcome, string
 internal static class FileSorter
 {
     private const string ArchiveDateFormat = "yyyyMMdd";
+    private const string ArchiveMonthFormat = "yyyyMM";
 
     public static Task<IReadOnlyList<FileMoveResult>> MoveAsync(
         string[] paths, PetSettings settings, DateOnly receivedOn, nint owner)
     {
         string dateFolder = receivedOn.ToString(ArchiveDateFormat, CultureInfo.InvariantCulture);
+        string monthFolder = receivedOn.ToString(ArchiveMonthFormat, CultureInfo.InvariantCulture);
         var completion = new TaskCompletionSource<IReadOnlyList<FileMoveResult>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         // Shell file operations use COM and run on an STA separate from the WPF dispatcher.
@@ -24,11 +26,11 @@ internal static class FileSorter
         {
             try
             {
-                var rules = new GroupRules(settings.Groups);
+                var rules = new GroupRules(settings.Groups, settings.OtherArchiveMode);
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var results = new List<FileMoveResult>(paths.Length);
                 foreach (string path in paths)
-                    results.Add(MoveOne(path, settings.WorkingDirectory, rules, dateFolder, seen, owner));
+                    results.Add(MoveOne(path, settings.WorkingDirectory, rules, dateFolder, monthFolder, seen, owner));
                 completion.SetResult(results);
             }
             catch (Exception ex)
@@ -46,7 +48,8 @@ internal static class FileSorter
     }
 
     private static FileMoveResult MoveOne(
-        string path, string? root, GroupRules rules, string dateFolder, HashSet<string> seen, nint owner)
+        string path, string? root, GroupRules rules, string dateFolder, string monthFolder,
+        HashSet<string> seen, nint owner)
     {
         string? movedTo = null;
         try
@@ -65,21 +68,24 @@ internal static class FileSorter
             FormatGroup group = rules.GetGroup(Path.GetFileName(source));
             string groupDirectory = Path.Combine(root, group.Name);
             string sourceDirectory = Path.GetDirectoryName(source)!;
-            bool alreadySorted = group.ArchiveByDate
-                ? IsDatedSubdirectory(sourceDirectory, groupDirectory)
-                : string.Equals(sourceDirectory, groupDirectory, StringComparison.OrdinalIgnoreCase);
-            if (alreadySorted)
+            if (IsAlreadyArchived(sourceDirectory, groupDirectory, group.ArchiveMode))
                 return new(path, MoveOutcome.Skipped, source, "文件已在该分组目录中。");
 
             var target = Directory.CreateDirectory(groupDirectory);
             if (target.LinkTarget is not null)
                 throw new IOException($"分组目录「{group.Name}」是链接。请选择其他工作目录或分组名。");
 
-            if (group.ArchiveByDate)
+            string? periodFolder = group.ArchiveMode switch
             {
-                target = target.CreateSubdirectory(dateFolder);
+                ArchiveMode.Daily => dateFolder,
+                ArchiveMode.Monthly => monthFolder,
+                _ => null
+            };
+            if (periodFolder is not null)
+            {
+                target = target.CreateSubdirectory(periodFolder);
                 if (target.LinkTarget is not null)
-                    throw new IOException($"日期目录「{group.Name}\\{dateFolder}」是链接，无法归档。");
+                    throw new IOException($"归档目录「{group.Name}\\{periodFolder}」是链接，无法归档。");
             }
 
             movedTo = ShellFileMove.Move(source, target.FullName, owner);
@@ -95,8 +101,19 @@ internal static class FileSorter
         }
     }
 
-    private static bool IsDatedSubdirectory(string path, string groupDirectory) =>
-        string.Equals(Path.GetDirectoryName(path), groupDirectory, StringComparison.OrdinalIgnoreCase) &&
-        DateOnly.TryParseExact(Path.GetFileName(path), ArchiveDateFormat,
-            CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+    private static bool IsAlreadyArchived(string path, string groupDirectory, ArchiveMode mode)
+    {
+        if (mode == ArchiveMode.None)
+            return string.Equals(path, groupDirectory, StringComparison.OrdinalIgnoreCase);
+        if (!string.Equals(Path.GetDirectoryName(path), groupDirectory, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string folder = Path.GetFileName(path);
+        if (mode == ArchiveMode.Monthly && folder.Length == 6)
+            folder += "01";
+        else if (mode != ArchiveMode.Daily || folder.Length != 8)
+            return false;
+
+        return DateOnly.TryParseExact(folder, ArchiveDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+    }
 }
