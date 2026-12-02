@@ -12,7 +12,7 @@ internal sealed record RecentFile(string Workspace, string TargetPath, DateTimeO
 
 internal sealed class RecentFilesStore(string path)
 {
-    private const int MaximumEntries = 30;
+    private const int RecentLimit = 30;
     private RecentFile[]? entries;
 
     public IReadOnlyList<RecentFile> ForWorkspace(string? workingDirectory)
@@ -21,22 +21,29 @@ internal sealed class RecentFilesStore(string path)
             return [];
 
         string workspace = Path.TrimEndingDirectorySeparator(workingDirectory);
-        return (entries ??= Load()).Where(entry =>
+        return (entries ??= Load()).Take(RecentLimit).Where(entry =>
             string.Equals(entry.Workspace, workspace, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    public DateTimeOffset? FindCollectedAt(string workingDirectory, string filePath)
+    {
+        string workspace = Path.TrimEndingDirectorySeparator(workingDirectory);
+        return (entries ??= Load()).FirstOrDefault(entry => entry.CollectedAt != default &&
+            string.Equals(entry.Workspace, workspace, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(entry.TargetPath, filePath, StringComparison.OrdinalIgnoreCase))?.CollectedAt;
     }
 
     public void RecordMoves(string workingDirectory, IReadOnlyList<FileMoveResult> results, DateTimeOffset collectedAt)
     {
         string workspace = Path.TrimEndingDirectorySeparator(workingDirectory);
-        var collected = results.Where(result => result is { Outcome: MoveOutcome.Moved, Destination: not null })
-            .Select(result => new RecentFile(workspace, result.Destination!, collectedAt))
-            .ToArray();
-        if (collected.Length == 0)
+        var moves = results.Where(result => result is { Outcome: MoveOutcome.Moved, Destination: not null }).ToArray();
+        if (moves.Length == 0)
             return;
 
-        entries = collected.Concat(entries ??= Load())
+        var sources = moves.Select(result => result.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = (entries ??= Load()).Where(entry => !sources.Contains(entry.TargetPath));
+        entries = moves.Select(result => new RecentFile(workspace, result.Destination!, collectedAt)).Concat(existing)
             .DistinctBy(entry => entry.TargetPath, StringComparer.OrdinalIgnoreCase)
-            .Take(MaximumEntries)
             .ToArray();
         LocalJsonFile.Write(path, entries);
     }
@@ -47,7 +54,6 @@ internal sealed class RecentFilesStore(string path)
         {
             return (LocalJsonFile.Read<RecentFile[]>(path) ?? [])
                 .Where(RecentFile.HasAbsolutePaths)
-                .Take(MaximumEntries)
                 .ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)

@@ -288,9 +288,19 @@ internal static class Program
             .ToArray();
         history.RecordMoves(other, newer, earlier.AddMinutes(15));
         var reloadedFavorites = new FavoriteFilesStore(favoritesPath);
-        Require(new RecentFilesStore(path).ForWorkspace(workspace).Count == 0 &&
+        var fullHistory = new RecentFilesStore(path);
+        Require(fullHistory.ForWorkspace(workspace).Count == 0 && fullHistory.ForWorkspace(other).Count == 30 &&
             reloadedFavorites.Files.Single().TargetPath == slides,
             "Favorites must survive application reload and eviction from the recent history for any workspace.");
+        Require(fullHistory.FindCollectedAt(workspace.ToUpperInvariant(), slides.ToUpperInvariant()) == earlier.AddMinutes(10) &&
+            fullHistory.FindCollectedAt(other, slides) is null,
+            "A renamed destination must retain its collection time across reload and beyond the last 30 entries.");
+        string rearchived = Path.Combine(other, "Office", "报告 (3).PPT");
+        fullHistory.RecordMoves(other, [new(slides, MoveOutcome.Moved, rearchived, null)], earlier.AddMinutes(20));
+        var reloadedHistory = new RecentFilesStore(path);
+        Require(reloadedHistory.FindCollectedAt(workspace, slides) is null &&
+            reloadedHistory.FindCollectedAt(other, rearchived) == earlier.AddMinutes(20),
+            "A successful rearchive must update the collection time to the actual destination.");
         Require(!reloadedFavorites.Toggle(stored[1]) && new FavoriteFilesStore(favoritesPath).Files.Count == 0,
             "Unstarring must remove the persisted favorite.");
         Console.WriteLine("PASS independent favorite persistence and removal after recent history rolls over");
@@ -598,6 +608,7 @@ internal static class Program
             "A successful drop must update the already open home with the actual destination.");
         var reopened = new RecentFilesStore(Path.Combine(directory, "recent-files.json")).ForWorkspace(directory);
         Require(reopened.Single().TargetPath == destination, "The real drop should also persist the recent entry.");
+        string collectedTime = reopened.Single().CollectedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         EditTagsFromMenu(home, HomeFileButton(list, "RecentOpenButton"), "添加标签…", editor =>
         {
             Require(((TextBlock)editor.FindName("FileNameText")).Text == Path.GetRelativePath(directory, destination) &&
@@ -608,6 +619,13 @@ internal static class Program
             Require(((TextBlock)editor.FindName("TagStatus")).Text == "标签已保存。",
                 "The recent menu must save the new tag.");
         });
+        EditTagsFromMenu(home, HomeFileButton(list, "RecentOpenButton"), "详情…", editor =>
+        {
+            Require(((TextBlock)editor.FindName("CollectedAtText")).Text == collectedTime &&
+                ((TextBlock)editor.FindName("FileNameText")).Text == destination &&
+                ((ItemsControl)editor.FindName("TagList")).Items.Cast<string>().SequenceEqual(["test1", "test2", "最近标签"]),
+                "Recent details must display the actual path, exact collection time and saved tags.");
+        });
         HomeFileButton(list, "FavoriteButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Require(list.Items[0] is HomeWindow.FileRow { IsFavorite: true } &&
             new FavoriteFilesStore(Path.Combine(directory, "favorite-files.json")).Files.Single().TargetPath == destination,
@@ -615,12 +633,30 @@ internal static class Program
         tabs.SelectedIndex = 1;
         Require(list.Items.Count == 1 && list.Items[0] is HomeWindow.FileRow { IsFavorite: true },
             "The favorites tab must display the starred file.");
-        Require(!ContextMenuService.GetIsEnabled(HomeFileButton(list, "RecentOpenButton")),
-            "The shared favorites row must remain outside the recent tagging action.");
+        string anotherWorkspace = Directory.CreateDirectory(Path.Combine(directory, "favorites-other-workspace")).FullName;
+        home.Refresh(anotherWorkspace);
+        EditTagsFromMenu(home, HomeFileButton(list, "RecentOpenButton"), "详情…", editor =>
+        {
+            Require(((TextBlock)editor.FindName("CollectedAtText")).Text == collectedTime &&
+                ((ItemsControl)editor.FindName("TagList")).Items.Cast<string>().SequenceEqual(["test1", "test2", "最近标签"]),
+                "Favorite details must use the same data after switching workspaces.");
+            ((TextBox)editor.FindName("TagInput")).Text = "收藏标签";
+            Click((Button)editor.FindName("SaveTagsButton"));
+            Require(((TextBlock)editor.FindName("TagStatus")).Text == "标签已保存。", "Favorite details must save in their original workspace.");
+        });
+        home.Refresh(directory);
 
-        CheckArchiveAndTagViews(home, directory, today, destination);
+        CheckArchiveAndTagViews(home, directory, today, destination, collectedTime);
         tabs.SelectedIndex = 1;
         File.Delete(destination);
+        EditTagsFromMenu(home, HomeFileButton(list, "RecentOpenButton"), "详情…", editor =>
+        {
+            Require(((TextBlock)editor.FindName("CollectedAtText")).Text == collectedTime &&
+                ((TextBlock)editor.FindName("FileNameText")).Text == destination &&
+                ((TextBlock)editor.FindName("TagStatus")).Text.Contains("文件已不可用") &&
+                !((Button)editor.FindName("SaveTagsButton")).IsEnabled,
+                "A missing favorite must retain its path and collection time in read-only details.");
+        });
         HomeFileButton(list, "RecentOpenButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Require(list.Items.Count == 1 && ((TextBlock)home.FindName("NoticeText")).Text.Contains("找不到这个文件"),
             "A disappeared favorite must give a message and remain available to unstar.");
@@ -658,6 +694,14 @@ internal static class Program
             string readme = Write(workspace, "说明", "other");
             string missing = Path.Combine(workspace, "不存在.txt");
             tags.SaveTags(workspace, incoming, ["existing tag"]);
+            tags.SaveTags(workspace, existing, ["Batch"]);
+            string sameLabel = Write(office, "同义标签.txt", "same tag");
+            tags.SaveTags(workspace, sameLabel, ["BATCH"]);
+            string removed = Write(office, "已删除.txt", "stale tag");
+            tags.SaveTags(workspace, removed, ["stale label"]);
+            File.Delete(removed);
+            string anotherWorkspace = Directory.CreateDirectory(Path.Combine(directory, "selector-other-workspace")).FullName;
+            tags.SaveTags(anotherWorkspace, Write(anotherWorkspace, "外部.txt", "out of scope"), ["other label"]);
             var status = (TextBlock)pet.FindName("StatusText");
             var blocker = new Window { Owner = pet, Width = 300, Height = 150 };
             Exception? blockerError = null;
@@ -690,11 +734,14 @@ internal static class Program
                     savedTargets.Contains(Path.Combine(workspace, "其他", month, "说明")),
                     "The prompt must list only successful destinations, including the actual collision name.");
 
-                var input = (TextBox)editor.FindName("TagInput");
+                var input = (ComboBox)editor.FindName("DropTagPicker");
                 var add = (Button)editor.FindName("AddTagButton");
                 var save = (Button)editor.FindName("SaveTagsButton");
                 var result = (TextBlock)editor.FindName("TagStatus");
-                input.Text = " Batch ";
+                WaitFor(() => input.ItemsSource is not null, "The drop picker must load existing tags.");
+                Require(input.Items.Cast<string>().SequenceEqual(["Batch", "existing tag"]),
+                    "The picker must offer sorted, deduplicated labels used by existing files in this workspace.");
+                input.SelectedItem = "Batch";
                 Click(add);
                 input.Text = "BATCH";
                 Click(add);
@@ -717,7 +764,9 @@ internal static class Program
             if (blockerError is not null)
                 throw blockerError;
             Require(status.Text.Contains("已更新 2 个文件") &&
-                tags.Search(workspace, "batch", default).Files.Select(file => file.Path).ToHashSet().SetEquals(savedTargets) &&
+                tags.Search(workspace, "batch", default).Files.Select(file => file.Path).ToHashSet()
+                    .SetEquals([existing, sameLabel, .. savedTargets]) &&
+                tags.ReadTags(workspace, existing).SequenceEqual(["Batch"]) &&
                 tags.ReadTags(workspace, savedTargets.Single(path => Path.GetDirectoryName(path) == office))
                     .SequenceEqual(["existing tag", "Batch", "月报"]),
                 "Successful batch tags must be searchable and preserve migrated tags.");
@@ -728,7 +777,7 @@ internal static class Program
             {
                 Require(((ListBox)editor.FindName("DropTargetList")).Items.Count == 1,
                     "A single file must show its own tagging prompt.");
-                ((TextBox)editor.FindName("TagInput")).Text = "不保存";
+                ((ComboBox)editor.FindName("DropTagPicker")).Text = "不保存";
                 var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Escape)
                 {
                     RoutedEvent = Keyboard.PreviewKeyDownEvent
@@ -827,7 +876,7 @@ internal static class Program
         settingsSession.Task.GetAwaiter().GetResult();
     }
 
-    private static void CheckArchiveAndTagViews(HomeWindow home, string workspace, string today, string destination)
+    private static void CheckArchiveAndTagViews(HomeWindow home, string workspace, string today, string destination, string collectedTime)
     {
         var tabs = (TabControl)home.FindName("FileTabs");
         var browse = (ListBox)home.FindName("BrowseList");
@@ -859,16 +908,32 @@ internal static class Program
         EditTagsFromMenu(home, GetArchiveRow(Path.GetFileName(destination)), "添加标签…", editor =>
         {
             var tagList = (ItemsControl)editor.FindName("TagList");
-            Require(tagList.Items.Cast<string>().SequenceEqual(["test1", "test2", "最近标签", "批次"]),
+            Require(tagList.Items.Cast<string>().SequenceEqual(["test1", "test2", "最近标签", "收藏标签", "批次"]),
                 "The file menu must preselect the file and load its recent and batch tags.");
             ((TextBox)editor.FindName("TagInput")).Text = "归档单选";
             Click((Button)editor.FindName("SaveTagsButton"));
             Require(((TextBlock)editor.FindName("TagStatus")).Text == "标签已保存。", "The file menu must save the new tag.");
         });
+        EditTagsFromMenu(home, GetArchiveRow(Path.GetFileName(destination)), "详情…", editor =>
+        {
+            Require(((TextBlock)editor.FindName("CollectedAtText")).Text == collectedTime,
+                "Archive details must show the same time as recents and favorites.");
+            var tagList = (ItemsControl)editor.FindName("TagList");
+            tagList.UpdateLayout();
+            Click(VisualButtons(tagList).Single(button => button.DataContext as string == "收藏标签"));
+            ((TextBox)editor.FindName("TagInput")).Text = "详情标签";
+            Click((Button)editor.FindName("SaveTagsButton"));
+        });
         ClickArchiveRow("子目录");
         WaitFor(() => browse.Items.Count == 1 && browse.Items[0] is HomeWindow.BrowseRow
             { Name: "记录.docx", IconLabel: "DOCX" } && crumbs.Items.Count == 4,
             "Archive navigation should lazily reach the nested file and render its icon and breadcrumbs.");
+        EditTagsFromMenu(home, GetArchiveRow("记录.docx"), "详情…", editor =>
+        {
+            Require(((TextBlock)editor.FindName("CollectedAtText")).Text == "暂无收纳记录" &&
+                ((Button)editor.FindName("SaveTagsButton")).IsEnabled,
+                "A manually placed file must remain editable and show that it has no collection history.");
+        });
         File.Delete(doc);
         Directory.Delete(deep);
         Click((Button)home.FindName("ArchiveRefreshButton"));
@@ -886,6 +951,11 @@ internal static class Program
         tabs.SelectedItem = home.FindName("TagsTab");
         var query = (TextBox)home.FindName("TagQuery");
         var tags = (ItemsControl)home.FindName("MatchingTags");
+        query.Text = "详情标签";
+        WaitFor(() => browse.Items.Count == 1 && browse.Items[0] is HomeWindow.BrowseRow detail &&
+            detail.Path == destination, "The label added from details must be searchable.");
+        query.Text = "收藏标签";
+        WaitFor(() => status.Text.Contains("没有匹配"), "The label removed in details must leave search.");
         query.Text = "最近标签";
         WaitFor(() => browse.Items.Count == 1 && browse.Items[0] is HomeWindow.BrowseRow recent &&
             recent.Path == destination, "The tag saved from the recent menu must be searchable.");
@@ -908,7 +978,7 @@ internal static class Program
             "Returning to the workspace should restore both labels.");
         Console.WriteLine("PASS WPF settings tag editing, live drop migration, archive navigation and tag filtering");
         Console.WriteLine("PASS archive file and folder context menus, saved tag results and search");
-        Console.WriteLine("PASS recent file context menu, existing tags and search");
+        Console.WriteLine("PASS file details in recents, favorites and archive, including tag changes and collection time");
 
         void ClickArchiveRow(string name) => Click(GetArchiveRow(name));
 
@@ -931,10 +1001,12 @@ internal static class Program
         var menu = button.ContextMenu;
         menu.PlacementTarget = button;
         menu.IsOpen = true;
-        var item = (MenuItem)menu.Items[0];
         try
         {
-            WaitFor(() => item.Header as string == action, "The context menu must offer the correct tagging action.");
+            MenuItem? item = null;
+            WaitFor(() => (item = menu.Items.OfType<MenuItem>().FirstOrDefault(
+                entry => entry.IsVisible && entry.Header as string == action)) is not null,
+                "The context menu must offer the correct tagging action.");
             var session = home.Dispatcher.InvokeAsync(() =>
             {
                 var editor = home.OwnedWindows.OfType<FileTagsWindow>().Single(window => window.IsVisible);
@@ -947,7 +1019,7 @@ internal static class Program
                     editor.Hide();
                 }
             }, DispatcherPriority.Background);
-            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            item!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             WaitFor(() => session.Task.IsCompleted, "The tagging dialog must complete its test action.");
             session.Task.GetAwaiter().GetResult();
         }

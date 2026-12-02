@@ -34,6 +34,11 @@
                         <TextBlock x:Name="TargetLabel" Text="文件" Style="{StaticResource SettingsLabel}" />
                         <TextBlock x:Name="FileNameText" Text="尚未选择文件" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{StaticResource SettingsMuted}" />
+                        <StackPanel x:Name="CollectionTimePanel" Visibility="Collapsed" Margin="0,11,0,0">
+                            <TextBlock Text="收纳时间" Style="{StaticResource SettingsLabel}" />
+                            <TextBlock x:Name="CollectedAtText" Margin="0,4,0,0"
+                                       Foreground="{StaticResource SettingsMuted}" />
+                        </StackPanel>
                         <ListBox x:Name="DropTargetList" Visibility="Collapsed" Margin="0,5,0,0" MaxHeight="96"
                                  AutomationProperties.Name="本批成功归档的文件"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -49,8 +54,14 @@
                 <DockPanel x:Name="TagInputRow" Grid.Row="1" Margin="0,15,0,8" IsEnabled="False">
                     <Button x:Name="AddTagButton" DockPanel.Dock="Right" Content="添加标签" Margin="8,0,0,0"
                             Style="{StaticResource SettingsSecondary}" Click="AddTag" />
-                    <TextBox x:Name="TagInput" Style="{StaticResource SettingsField}"
-                             AutomationProperties.Name="新标签" KeyDown="AddTagWithEnter" />
+                    <Grid>
+                        <TextBox x:Name="TagInput" Style="{StaticResource SettingsField}"
+                                 AutomationProperties.Name="新标签" KeyDown="AddTagWithEnter" />
+                        <ComboBox x:Name="DropTagPicker" Style="{StaticResource SettingsEditablePicker}" Visibility="Collapsed"
+                                  IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" MaxDropDownHeight="212"
+                                  Tag="选择已有标签或输入新标签" AutomationProperties.Name="选择已有标签或输入新标签"
+                                  PreviewKeyDown="AddTagWithEnter" />
+                    </Grid>
                 </DockPanel>
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="TagList" AutomationProperties.Name="已添加的标签">

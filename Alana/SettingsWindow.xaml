@@ -199,7 +199,8 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="ExtensionPicker" Style="{StaticResource SettingsFormatPicker}"
+                                    <ComboBox x:Name="ExtensionPicker" Style="{StaticResource SettingsEditablePicker}"
+                                              Tag="搜索或输入扩展名"
                                               IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
                                               MaxDropDownHeight="212" AutomationProperties.Name="选择或输入扩展名"
                                               PreviewKeyDown="AddExtensionFromKeyboard"

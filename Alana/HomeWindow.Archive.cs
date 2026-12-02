@@ -223,6 +223,13 @@ public partial class HomeWindow
         ShowTagEditor(root, row.Path, row.IsDirectory);
     }
 
+    private void ShowArchiveFileDetails(object sender, RoutedEventArgs e)
+    {
+        if (BrowsingArchive && archiveRoot is { } root &&
+            sender is MenuItem { DataContext: BrowseRow { CanTag: true, IsDirectory: false } row })
+            ShowFileDetails(root, row.Path);
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         browseRequest?.Cancel();

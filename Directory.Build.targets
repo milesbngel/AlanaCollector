@@ -1,0 +1,10 @@
+<Project>
+  <!-- The SDK's GitHub Source Link provider only accepts 40-character revisions. -->
+  <Target Name="DisableSha256SourceLink"
+          AfterTargets="InitializeSourceControlInformation"
+          Condition="'$(EnableSourceLink)' == 'true' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(SourceRevisionId)', '^[0-9a-fA-F]{64}$'))">
+    <PropertyGroup>
+      <EnableSourceLink>false</EnableSourceLink>
+    </PropertyGroup>
+  </Target>
+</Project>

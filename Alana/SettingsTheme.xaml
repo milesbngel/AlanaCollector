@@ -235,7 +235,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="SettingsFormatPicker" TargetType="ComboBox">
+    <Style x:Key="SettingsEditablePicker" TargetType="ComboBox">
         <Setter Property="Foreground" Value="{StaticResource SettingsInk}" />
         <Setter Property="MinHeight" Value="38" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsPickerItem}" />
@@ -252,10 +252,11 @@
                         <TextBox x:Name="PART_EditableTextBox" Margin="10,1,2,1" BorderThickness="0"
                                  Padding="0" Background="Transparent" Foreground="{TemplateBinding Foreground}"
                                  VerticalContentAlignment="Center" IsReadOnly="{TemplateBinding IsReadOnly}" />
-                        <TextBlock x:Name="Hint" Text="搜索或输入扩展名" Margin="11,0,0,0" VerticalAlignment="Center"
+                        <TextBlock x:Name="Hint" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Margin="11,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource SettingsMuted}" Visibility="Collapsed" IsHitTestVisible="False" />
                         <ToggleButton Grid.Column="1" Focusable="False" IsTabStop="False"
-                                      AutomationProperties.Name="展开常用扩展名"
+                                      AutomationProperties.Name="展开选项"
                                       IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">

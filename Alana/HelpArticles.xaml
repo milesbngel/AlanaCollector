@@ -86,10 +86,11 @@
         <Paragraph Style="{StaticResource HelpHeading}">双击打开首页</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">首页显示从新版开始成功收纳的文件。点击文件可用 Windows 默认应用打开，也可以点击「打开工作目录」浏览全部归档。</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">点最近收纳记录旁的星标即可收藏。收藏的文件会显示在「收藏」标签页，点击可打开，再点星标可取消收藏。</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">在「最近收纳」「收藏」或「归档浏览」中右键文件，选「详情…」可查看路径和收纳时间，也可增减该文件的标签。手动放入工作目录的文件可能显示「暂无收纳记录」。</Paragraph>
         <Paragraph Style="{StaticResource HelpHeading}">给文件打标签并检索</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">在「设置 → 文件标签」中选择工作目录内的文件，输入标签后按 Enter 或点击「添加标签」。可给同一个文件添加多个标签，点标签旁的 × 可移除，点「保存标签」应用修改。</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">在「最近收纳」或「归档浏览」中右键文件，选「添加标签…」可直接打开该文件的标签编辑器。在「归档浏览」中右键文件夹，选「批量添加标签…」，可为该文件夹这一层的文件追加同一组标签，并保留已有标签。</Paragraph>
-        <Paragraph Style="{StaticResource HelpParagraph}">在设置中开启「投喂后创建文件标签」后，每批成功收纳文件时会弹出「文件标签创建」。输入多个标签并保存，可将同一组标签追加到弹窗列出的文件。也可以点「跳过」或按 Esc。</Paragraph>
+        <Paragraph Style="{StaticResource HelpParagraph}">在设置中开启「投喂后创建文件标签」后，每批成功收纳文件时会弹出「文件标签创建」。展开下拉框选择当前工作目录的已有标签，或直接输入新标签。按 Enter 或点「添加标签」可逐个加入，保存后同一组标签会追加到弹窗列出的文件。也可以点「跳过」或按 Esc。</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">在首页打开「标签检索」，输入 <Run Style="{StaticResource HelpPath}">test</Run> 可同时找到 <Run Style="{StaticResource HelpPath}">test1</Run>、<Run Style="{StaticResource HelpPath}">test2</Run> 及其关联的文件。搜索忽略大小写，清空搜索框会显示当前工作目录下所有带标签的文件。</Paragraph>
         <Paragraph Style="{StaticResource HelpParagraph}">标签保存在本机。Alana 成功移动文件时会更新标签对应的路径。在其他应用中移动或删除文件后，该文件会从检索结果中隐藏。</Paragraph>
         <Paragraph Style="{StaticResource HelpHeading}">拖动和吸附</Paragraph>

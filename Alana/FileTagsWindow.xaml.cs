@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -17,6 +18,7 @@ public partial class FileTagsWindow : Window
     private readonly string[]? dropTargets;
     private readonly ObservableCollection<string> tags = [];
     private string? currentFile;
+    private CancellationTokenSource? loadingSuggestions;
     private bool hasEdits;
     private bool savingBatch;
 
@@ -39,7 +41,7 @@ public partial class FileTagsWindow : Window
         Loaded += (_, _) =>
         {
             if (TagInputRow.IsEnabled)
-                TagInput.Focus();
+                FocusTagInput();
         };
     }
 
@@ -53,6 +55,9 @@ public partial class FileTagsWindow : Window
         DropTargetList.ItemsSource = targets.Select(path => ArchiveDirectory.RelativePath(this.workspace, path) ?? path).ToArray();
         DropTargetList.Visibility = Visibility.Visible;
         CloseEditorButton.Content = "跳过";
+        TagInput.Visibility = Visibility.Collapsed;
+        DropTagPicker.Visibility = Visibility.Visible;
+        Loaded += LoadDropTagSuggestions;
         EnableBatchEntry();
     }
 
@@ -63,6 +68,56 @@ public partial class FileTagsWindow : Window
         ChooseFileButton.Visibility = Visibility.Collapsed;
         TagInputRow.IsEnabled = SaveTagsButton.IsEnabled = true;
         UpdateEmptyState();
+    }
+
+    private async void LoadDropTagSuggestions(object sender, RoutedEventArgs e)
+    {
+        Loaded -= LoadDropTagSuggestions;
+        using var request = new CancellationTokenSource();
+        loadingSuggestions = request;
+        var cancellation = request.Token;
+        try
+        {
+            var suggestions = await Task.Run(() => store.Search(workspace, "", cancellation).MatchingTags, cancellation);
+            if (!cancellation.IsCancellationRequested)
+            {
+                string draft = DropTagPicker.Text;
+                DropTagPicker.ItemsSource = suggestions;
+                DropTagPicker.Text = draft;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            if (!cancellation.IsCancellationRequested && TagStatus.Text.Length == 0)
+                TagStatus.Text = "无法加载已有标签，可输入标签名称。";
+        }
+        finally
+        {
+            loadingSuggestions = null;
+        }
+    }
+
+    internal void PreviewFileDetails(string filePath, DateTimeOffset? collectedAt)
+    {
+        Title = "Alana 文件详情";
+        EditorHeading.Text = "文件详情";
+        EditorDescription.Visibility = Visibility.Collapsed;
+        ChooseFileButton.Visibility = Visibility.Collapsed;
+        TargetLabel.Text = Path.GetFileName(filePath);
+        CollectedAtText.Text = collectedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            ?? "暂无收纳记录";
+        CollectionTimePanel.Visibility = Visibility.Visible;
+        SelectFile(filePath);
+        FileNameText.Text = filePath;
+        if (currentFile is null)
+        {
+            EmptyTagsText.Visibility = Visibility.Collapsed;
+            if (!File.Exists(filePath))
+                TagStatus.Text = "文件已不可用，可能已被移动或删除。";
+        }
     }
 
     private void ChooseFile(object sender, RoutedEventArgs e)
@@ -105,7 +160,7 @@ public partial class FileTagsWindow : Window
 
     private void AddTagWithEnter(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter)
+        if (e.Key != Key.Enter || sender is ComboBox { IsDropDownOpen: true })
             return;
         e.Handled = true;
         AddTypedTag();
@@ -113,11 +168,17 @@ public partial class FileTagsWindow : Window
 
     private void AddTypedTag()
     {
-        string tag = TagInput.Text.Trim();
+        string tag = (dropTargets is null ? TagInput.Text : DropTagPicker.Text).Trim();
         if (tag.Length == 0)
             return;
-        TagInput.Clear();
-        TagInput.Focus();
+        if (dropTargets is null)
+            TagInput.Clear();
+        else
+        {
+            DropTagPicker.SelectedIndex = -1;
+            DropTagPicker.Text = "";
+        }
+        FocusTagInput();
         if (tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
         {
             TagStatus.Text = "这个标签已存在。";
@@ -127,6 +188,14 @@ public partial class FileTagsWindow : Window
         hasEdits = true;
         TagStatus.Text = "";
         UpdateEmptyState();
+    }
+
+    private void FocusTagInput()
+    {
+        if (dropTargets is null)
+            TagInput.Focus();
+        else
+            DropTagPicker.Focus();
     }
 
     private void RemoveTag(object sender, RoutedEventArgs e)
@@ -182,7 +251,7 @@ public partial class FileTagsWindow : Window
         finally
         {
             SetBatchSaving(false);
-            TagInput.Focus();
+            FocusTagInput();
         }
         if (SavedBatchSummary is not null)
             Close();
@@ -239,12 +308,21 @@ public partial class FileTagsWindow : Window
         base.OnClosing(e);
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        loadingSuggestions?.Cancel();
+        base.OnClosed(e);
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (dropTargets is not null && e.Key == Key.Escape)
         {
             e.Handled = true;
-            Close();
+            if (DropTagPicker.IsDropDownOpen)
+                DropTagPicker.IsDropDownOpen = false;
+            else
+                Close();
         }
         base.OnPreviewKeyDown(e);
     }

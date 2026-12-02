@@ -130,6 +130,38 @@ public partial class HomeWindow : Window
         editor.ShowDialog();
     }
 
+    private void ShowRecentFileDetails(object sender, RoutedEventArgs e)
+    {
+        if ((FileTabs.SelectedItem == RecentTab || FileTabs.SelectedItem == FavoritesTab) &&
+            sender is MenuItem { DataContext: FileRow row })
+        {
+            var file = row.File;
+            ShowFileDetails(file.Workspace, file.TargetPath, file.CollectedAt == default ? null : file.CollectedAt);
+        }
+    }
+
+    private void ShowFileDetails(string root, string path, DateTimeOffset? savedTime = null)
+    {
+        root = ArchiveDirectory.NormalizeRoot(root);
+        DateTimeOffset? collectedAt = recentFiles.FindCollectedAt(root, path) ?? savedTime;
+        if (collectedAt is null)
+        {
+            try
+            {
+                collectedAt = favoriteFiles.Files.FirstOrDefault(file => file.CollectedAt != default &&
+                    string.Equals(file.TargetPath, path, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(ArchiveDirectory.NormalizeRoot(file.Workspace), root, StringComparison.OrdinalIgnoreCase))?.CollectedAt;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            {
+                // A missing timestamp does not prevent tag edits.
+            }
+        }
+        var editor = new FileTagsWindow(root, fileTags) { Owner = this };
+        editor.PreviewFileDetails(path, collectedAt);
+        editor.ShowDialog();
+    }
+
     private void ToggleFavorite(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: FileRow row })

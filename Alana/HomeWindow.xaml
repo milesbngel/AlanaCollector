@@ -206,11 +206,21 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Button x:Name="RecentOpenButton" Style="{StaticResource RecentRowButton}" Click="OpenRecentFile"
-                                            ContextMenuService.IsEnabled="{Binding CanTag}"
                                             ToolTip="{Binding TargetPath}" AutomationProperties.Name="{Binding Name, StringFormat='打开文件 {0}'}">
                                         <Button.ContextMenu>
                                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                                <MenuItem Header="添加标签…" Click="EditRecentTags" />
+                                                <MenuItem Header="添加标签…" Click="EditRecentTags">
+                                                    <MenuItem.Style>
+                                                        <Style TargetType="MenuItem">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding CanTag}" Value="False">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </MenuItem.Style>
+                                                </MenuItem>
+                                                <MenuItem Header="详情…" Click="ShowRecentFileDetails" />
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                         <Grid MinHeight="45">
@@ -344,6 +354,17 @@
                                         <Button.ContextMenu>
                                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                 <MenuItem Header="{Binding TagAction}" Click="EditArchiveTags" />
+                                                <MenuItem Header="详情…" Click="ShowArchiveFileDetails">
+                                                    <MenuItem.Style>
+                                                        <Style TargetType="MenuItem">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </MenuItem.Style>
+                                                </MenuItem>
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                         <Grid MinHeight="37">
