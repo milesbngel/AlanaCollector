@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\whale.ico</ApplicationIcon>
+    <AssemblyTitle>Alana</AssemblyTitle>
+    <Description>Windows 鲸鱼桌宠</Description>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\whale-frames.png" />
+    <InternalsVisibleTo Include="Alana.Checks" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,72 @@
+<Window x:Class="Alana.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource PanelWindow}" Title="Alana 使用帮助" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SettingsCanvas}" Foreground="{DynamicResource SettingsInk}"
+        Width="792" Height="580" MinWidth="610" MinHeight="440"
+        ShowInTaskbar="False" UseLayoutRounding="True" PreviewKeyDown="HandleHelpKey">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingsTheme.xaml" />
+                <ResourceDictionary Source="HelpArticles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource SettingsHeader}" Padding="24,17">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="39" Height="39" CornerRadius="10" Background="#225370">
+                    <TextBlock Text="?" Foreground="#F5FAFE" FontSize="23" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="使用帮助" Margin="12,0,0,0" VerticalAlignment="Center"
+                           Foreground="#F5FAFE" FontSize="24" FontWeight="SemiBold" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="22,17,22,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="162" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource SettingsCard}" Padding="10,13">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="目录" Margin="10,1,0,10" Style="{StaticResource SettingsLabel}" />
+                    <ListBox x:Name="HelpTopics" SelectedIndex="0" AutomationProperties.Name="帮助目录"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource SettingsGroupItem}">
+                        <ListBoxItem Content="快速上手" Tag="{StaticResource HelpStart}" />
+                        <ListBoxItem Content="分组与扩展名" Tag="{StaticResource HelpGroups}" />
+                        <ListBoxItem Content="归档方式" Tag="{StaticResource HelpArchive}" />
+                        <ListBoxItem Content="桌宠操作" Tag="{StaticResource HelpPet}" />
+                        <ListBoxItem Content="移动结果与排查" Tag="{StaticResource HelpResults}" />
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource SettingsCard}">
+                <FlowDocumentScrollViewer x:Name="HelpReader"
+                                          Document="{Binding SelectedItem.Tag, ElementName=HelpTopics}"
+                                          IsToolBarVisible="False" IsSelectionEnabled="True"
+                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          AutomationProperties.Name="帮助正文" />
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Background="{StaticResource SettingsSurface}" BorderBrush="{StaticResource SettingsLine}"
+                BorderThickness="0,1,0,0" Padding="22,10">
+            <Button x:Name="CloseHelpButton" Content="关闭帮助" MinWidth="94" HorizontalAlignment="Right"
+                    Style="{StaticResource SettingsButton}" Click="CloseHelp" />
+        </Border>
+    </Grid>
+</Window>
